@@ -41,7 +41,8 @@ Before using APEX DRIVE, please carefully review the following requirements and 
 2. **BLE & Firmware Telemetry Limitations**:
    Due to hardware and protocol boundaries on current OSF over Bluetooth Low Energy:
    * **Speed, battery %, assist level and light state are read from EKD01 BLE telemetry.**
-   * **Motor Watts, Rider Watts, Cadence RPM and Motor/Controller Temperature are estimates/derived values in the current release.** The TSDZ2 motor firmware sends real battery power to the EKD01 display over UART, but the current Android BLE parser has not yet verified a stable BLE field that exposes that value without altering the speed field.
+   * **Motor Watts** comes from controller-derived electrical battery power when a fresh compatible patched N22 power extension is received. On stock or SOC-only displays it remains a road-load estimate; if an active extension becomes stale, it is marked unavailable and the displayed value is zero. This applies to builds containing the extension decoder, not necessarily every published APK.
+   * **Rider Watts, Cadence RPM and Motor/Controller Temperature remain estimates/derived values.** Electrical battery power is not mechanical motor output or rider power.
    * **Cadence RPM is an estimation** unless a future verified BLE field or external cadence sensor is integrated.
    * **Thermal values are not hardware temperature readings** on firmware profiles where the TSDZ2 temperature sensor path is disabled; they are computed indicators for UI continuity and should not be used as the only thermal-protection source.
    * **Startup Assist Program Identification**: The app cannot read which assist program is active upon motor boot. Therefore, **Auto Assist must NOT be enabled if your default startup program is CRUISE MODE**. Auto Assist should only be used after deploying a known assist program directly from the app.
@@ -73,9 +74,9 @@ Say goodbye to constantly adjusting your assist levels. APEX DRIVE's intelligent
 
 ### 📈 Professional Telemetry & Crash-Proof Logging
 Turn your smartphone into a high-performance bike computer.
-* **Live Cockpit**: A beautiful 60fps hardware-accelerated dashboard displaying measured EKD01 telemetry together with modeled Motor Watts, Rider Watts, Cadence RPM, Battery %, and Motor/Controller Temperature indicators.
+* **Live Cockpit**: A 60fps hardware-accelerated dashboard displaying EKD01 telemetry, controller-derived electrical Motor Watts when available, and modeled Rider Watts, Cadence RPM and temperature indicators.
 * **Disk-Streaming Logger**: Every second of your ride is logged into a CSV file. The system is 100% crash-proof—if your phone dies, zero data is lost.
-* **Post-Ride Analytics**: Export your ride data to view modeled motor/rider power trends, thermal indicators, and battery discharge curves. You can use the companion application [APEX Telemetry](https://github.com/j4ckp0t85/apex-telemetry) on Windows to directly sync, import, and visualize recorded telemetry sessions.
+* **Post-Ride Analytics**: Export your ride data to view motor/rider power trends, thermal indicators, and battery discharge curves. Motor power provenance is included in current recordings. You can use the companion application [APEX Telemetry](https://github.com/j4ckp0t85/apex-telemetry) on Windows to directly sync, import, and visualize recorded telemetry sessions.
 
 ### USB telemetry publishing
 
@@ -83,7 +84,7 @@ Turn your smartphone into a high-performance bike computer.
 
 Completed connection sessions are copied automatically to `Download/ApexDrive/Telemetry/` on the phone. The CSV and its `.ready.json` manifest are written and verified before they become visible over USB. A failed copy remains retryable and never removes the private recording.
 
-New telemetry CSVs append `GPS_Latitude` and `GPS_Longitude` to the original 18 columns. Each sample includes the latest phone GPS coordinates when the fix is at most 10 seconds old; unavailable coordinates are written as literal `null` values. GPS recording works independently of Auto Assist. Historical 18-column files remain supported during import and recovery.
+Current telemetry CSVs append `GPS_Latitude`, `GPS_Longitude`, `Motor_Power_Source` and `Motor_Power_Age_ms` to the original 18 columns. Sources are `controller_electrical`, `estimated` and `unavailable`; an unavailable value is zero, not a confirmed zero-power measurement. Each sample includes the latest phone GPS coordinates when the fix is at most 10 seconds old; unavailable coordinates are written as literal `null` values. GPS recording works independently of Auto Assist. Historical 18- and 20-column files remain supported during import and recovery.
 
 To sync from APEX Telemetry on Windows:
 
@@ -97,7 +98,7 @@ The Electron sync is Windows-only in the current release because it uses the Win
 ### 🎛️ Live OSF Configuration & Macro Engine
 Take full control over the Open Source Firmware (OSF) directly from your screen.
 * **OSF Program Automation**: Switch between 15 built-in modes (e.g., Street/Off-Road Mode, Cruise Mode, eMTB Assist) with a single tap. APEX DRIVE automatically handles the complex sequence of button presses on the display for you.
-* **Dynamic .INI Profile Import**: It is highly important to import your specific motor profile (`.ini` file). This file is derived directly from the Java Configurator of the [emmebrusa OSF](https://github.com/emmebrusa/TSDZ2-Smart-EBike-1). Importing it calibrates road-load physics, assist ratios, battery limits, and range estimation. It improves the modeled Watts shown on the phone, but does not turn estimated values into direct controller measurements. You can also use the companion Windows tool [APEX Importer](https://github.com/j4ckp0t85/apex-importer.git) to seamlessly transfer and import configuration files produced with the TSDZ2 emmebrusa configurator directly to APEX Drive via USB.
+* **Dynamic .INI Profile Import**: It is highly important to import your specific motor profile (`.ini` file). This file is derived directly from the Java Configurator of the [emmebrusa OSF](https://github.com/emmebrusa/TSDZ2-Smart-EBike-1). Importing it calibrates road-load physics, assist ratios, battery limits, and range estimation. It improves modeled values but does not turn estimates into direct controller measurements. You can also use the companion Windows tool [APEX Importer](https://github.com/j4ckp0t85/apex-importer.git) to seamlessly transfer and import configuration files produced with the TSDZ2 emmebrusa configurator directly to APEX Drive via USB.
 
 ### USB configuration import from Windows
 
@@ -118,11 +119,11 @@ Keep your phone in your pocket. APEX DRIVE uses advanced foreground services and
 
 ## 📡 Telemetry: Measurements vs Estimates
 
-APEX DRIVE receives its live data through the EKD01 display BLE protocol. In the current verified parser, speed, battery percentage, assist level and light state are read from BLE notifications. Motor Watts, Rider Watts, Cadence RPM, battery voltage/current and temperature values are derived by the app from speed, acceleration, battery %, the imported OSF `.ini` profile and the selected assist level.
+APEX DRIVE receives its live data through the EKD01 display BLE protocol. Speed, battery percentage, assist level and light state are read from BLE notifications. With the compatible experimental N22 SOC + power patch and an ApexDrive build containing its decoder, Motor Watts comes from controller-derived electrical battery power. Without the extension it is estimated; if a previously received extension becomes stale, it is unavailable. Rider Watts, Cadence RPM, battery voltage/current and temperature remain estimated or derived.
 
-The TSDZ2 motor controller firmware already sends battery electrical power to the EKD01 over its internal UART link in 10 W units. A future release may be able to decode that same value from BLE if a real notification field is confirmed by passive capture. Until then, APEX DRIVE does not multiplex telemetry through the speed field, because that can cause display flicker and incorrect distance accounting.
+The motor sends filtered electrical power to N22 over UART in 10 W units. N22 scales and smooths that input, and the patch forwards the processed whole-watt value in reserved BLE payload bytes without using the speed field. Intermediate 1 W steps reflect smoothing, not 1 W instantaneous sensor resolution or accuracy. The patch and compatible decoder are specific to the tested N22 firmware and remain experimental.
 
-These modeled values are useful for ride trends, Auto Assist decisions and post-ride analysis, but they should be read as transparent estimates unless the UI explicitly marks them as hardware-measured.
+A 2026-11-11 recording from one setup contained 474 fresh controller-power samples, 0-191 W, including 176 nonzero values not divisible by 10. The rider reported stopping pedaling during zero-watt periods; 176 zero samples occurred above 1 km/h. This is a useful end-to-end observation, not a calibrated accuracy test or proof of display/app equality. No raw Bluetooth capture was available for that recording. Check CSV provenance when interpreting power; the displayed zero for an unavailable source is not a measurement.
 ---
 
 ## 🚀 Getting Started
