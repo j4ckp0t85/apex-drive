@@ -96,7 +96,7 @@ The Electron sync is Windows-only in the current release because it uses the Win
 
 ### 🎛️ Live OSF Configuration & Macro Engine
 Take full control over the Open Source Firmware (OSF) directly from your screen.
-* **OSF Program Automation**: Switch between 15 built-in modes (e.g., Street/Off-Road Mode, Cruise Mode, eMTB Assist) with a single tap. APEX DRIVE automatically handles the complex sequence of button presses on the display for you.
+* **OSF Program Automation**: Switch between 15 built-in modes (e.g., Street/Off-Road Mode, Cruise Mode, eMTB Assist) with a single tap. APEX DRIVE automatically handles the complex sequence of button presses on the display for you. With the matching experimental N22 display patch and motor firmware, programs are sent directly to the motor without light sequences and confirmed by its telemetry; otherwise the light sequence is used.
 * **Dynamic .INI Profile Import**: It is highly important to import your specific motor profile (`.ini` file). This file is derived directly from the Java Configurator of the [emmebrusa OSF](https://github.com/emmebrusa/TSDZ2-Smart-EBike-1). Importing it calibrates road-load physics, assist ratios, battery limits, and range estimation. It improves modeled values but does not turn estimates into direct controller measurements. You can also use the companion Windows tool [APEX Importer](https://github.com/j4ckp0t85/apex-importer.git) to seamlessly transfer and import configuration files produced with the TSDZ2 emmebrusa configurator directly to APEX Drive via USB.
 
 ### USB configuration import from Windows
